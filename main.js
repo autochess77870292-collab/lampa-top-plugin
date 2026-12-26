@@ -871,68 +871,96 @@ function openImportDialog(onDone) {
     // ===== src/07-modals.js =====
 function showCompareDialog(a, b, onPick, onCancel) {
     try {
-        var closed = false;
-        function unitTitle(u) { return u.isCollection ? u.title + ' (' + u.count + ')' : u.title; }
+        var modal;
+        var canceled = false;
+
+        function unitTitle(u) {
+            return u.isCollection ? u.title + ' (' + u.count + ')' : u.title;
+        }
 
         function row(unit, pick) {
-            var src = posterUrl(unit.poster, 'w300');
+            var src = posterUrl(unit.poster, 'w500');
             var wrap = $('<div class="full-start__button selector">').css({
-                flex: 1, display: 'flex', flexDirection: 'column',
-                alignItems: 'center', padding: '14px', cursor: 'pointer'
+                flex: '1 1 0',
+                display: 'flex', flexDirection: 'column',
+                alignItems: 'center', padding: '8px',
+                cursor: 'pointer', minWidth: 0
             });
+
             if (src) {
                 var img = $('<img>').attr('src', src).css({
-                    width: '120px', height: '180px', objectFit: 'cover',
-                    borderRadius: '6px', marginBottom: '10px', background: '#222'
+                    width: '100%',
+                    maxWidth: '240px',
+                    aspectRatio: '2 / 3',
+                    objectFit: 'cover',
+                    borderRadius: '10px',
+                    marginBottom: '12px',
+                    background: '#222',
+                    display: 'block'
                 });
                 img.on('error', function () {
-                    var d = 'https://image.tmdb.org/t/p/w300/' + String(unit.poster || '').replace(/^\/+/, '');
+                    var d = 'https://image.tmdb.org/t/p/w500/' + String(unit.poster || '').replace(/^\/+/, '');
                     if (img.attr('src') !== d) img.attr('src', d); else img.hide();
                 });
                 wrap.append(img);
             }
-            wrap.append($('<div>').css({ color: '#fff', fontSize: '14px', textAlign: 'center' }).text(unitTitle(unit)));
-            wrap.append($('<div>').css({ color: '#8a8a95', fontSize: '12px', marginTop: '4px' }).text(unit.year || '—'));
+
+            wrap.append($('<div>').css({
+                color: '#fff', fontSize: '15px', fontWeight: '600',
+                textAlign: 'center', lineHeight: '1.25',
+                overflow: 'hidden', textOverflow: 'ellipsis',
+                display: '-webkit-box',
+                WebkitLineClamp: '3',
+                WebkitBoxOrient: 'vertical',
+                maxWidth: '100%'
+            }).text(unitTitle(unit)));
+
+            wrap.append($('<div>').css({
+                color: '#8a8a95', fontSize: '12px', marginTop: '4px'
+            }).text(unit.year || '—'));
+
             onceClick(wrap, function () {
-                if (closed) return;
-                closed = true;
-                Lampa.Modal.close();
+                if (canceled) return;
+                canceled = true;
+                modal.remove();
                 onPick(pick);
             });
             return wrap;
         }
 
-        var content = $('<div>').css({ padding: '10px' });
-        content.append($('<div>').css({
-            color: '#8a8a95', fontSize: '14px', marginBottom: '20px', textAlign: 'center'
+        modal = $('<div>').css({
+            position: 'fixed', inset: 0,
+            background: 'rgba(0,0,0,0.96)',
+            zIndex: 100000,
+            display: 'flex', flexDirection: 'column',
+            alignItems: 'center', justifyContent: 'center',
+            padding: '20px 12px',
+            boxSizing: 'border-box'
+        });
+
+        modal.append($('<div>').css({
+            color: '#fff', fontSize: '18px', fontWeight: '600',
+            marginBottom: '20px', textAlign: 'center'
         }).text('Что лучше?'));
 
         var rowWrap = $('<div>').css({
-            display: 'flex', gap: '16px', width: '100%', maxWidth: '600px', margin: '0 auto'
+            display: 'flex', gap: '12px',
+            width: '100%', maxWidth: '560px',
+            justifyContent: 'center', alignItems: 'flex-start'
         });
         rowWrap.append(row(a, 'movie')).append(row(b, 'placed'));
-        content.append(rowWrap);
+        modal.append(rowWrap);
 
-        var cancel = $('<div class="full-start__button selector" style="margin-top:24px;text-align:center;"><span>Отмена</span></div>');
+        var cancel = $('<div class="full-start__button selector" style="margin-top:24px;"><span>Отмена</span></div>');
         onceClick(cancel, function () {
-            if (closed) return;
-            closed = true;
-            Lampa.Modal.close();
+            if (canceled) return;
+            canceled = true;
+            modal.remove();
             onCancel();
         });
-        content.append(cancel);
+        modal.append(cancel);
 
-        Lampa.Modal.open({
-            title: 'Сравнение',
-            html: content,
-            size: 'large',
-            onBack: function () {
-                if (closed) return;
-                closed = true;
-                Lampa.Modal.close();
-                onCancel();
-            }
-        });
+        $('body').append(modal);
     } catch (e) { onCancel(); }
 }
 
@@ -1147,11 +1175,19 @@ function makeIcon(type, size) {
     return box;
 }
 
+function raf(fn) {
+    return (window.requestAnimationFrame || function (cb) { return setTimeout(cb, 16); })(fn);
+}
+function caf(id) {
+    return (window.cancelAnimationFrame || clearTimeout)(id);
+}
+
 function MyTopComponent() {
     var html = domEl('div', 'my-top-page', { height: '100%', overflowY: 'auto', WebkitOverflowScrolling: 'touch' });
     var deleteMode = false;
     var lastScrollTop = 0;
     var headerHidden = false;
+    var scrollRaf = null;
 
     function getNativeBg() {
         try {
@@ -1173,6 +1209,8 @@ function MyTopComponent() {
 
     function buildContent() {
         try {
+            if (scrollRaf) { caf(scrollRaf); scrollRaf = null; }
+
             var savedScroll = html.scrollTop();
             html.empty();
             var top = getTop();
@@ -1233,24 +1271,28 @@ function MyTopComponent() {
             html.append(header);
 
             html.off('scroll.curtain').on('scroll.curtain', function () {
-                var st = html.scrollTop();
-                if (st <= 15) {
-                    if (headerHidden) {
-                        headerHidden = false;
-                        header.css({ transform: 'translateY(0)', opacity: '1', pointerEvents: 'auto' });
+                if (scrollRaf) return;
+                scrollRaf = raf(function () {
+                    scrollRaf = null;
+                    var st = html.scrollTop();
+                    if (st <= 15) {
+                        if (headerHidden) {
+                            headerHidden = false;
+                            header.css({ transform: 'translateY(0)', opacity: '1', pointerEvents: 'auto' });
+                        }
+                    } else if (st > lastScrollTop + 8) {
+                        if (!headerHidden) {
+                            headerHidden = true;
+                            header.css({ transform: 'translateY(-100%)', opacity: '0', pointerEvents: 'none' });
+                        }
+                    } else if (st < lastScrollTop - 2) {
+                        if (headerHidden) {
+                            headerHidden = false;
+                            header.css({ transform: 'translateY(0)', opacity: '1', pointerEvents: 'auto' });
+                        }
                     }
-                } else if (st > lastScrollTop + 8) {
-                    if (!headerHidden) {
-                        headerHidden = true;
-                        header.css({ transform: 'translateY(-100%)', opacity: '0', pointerEvents: 'none' });
-                    }
-                } else if (st < lastScrollTop - 2) {
-                    if (headerHidden) {
-                        headerHidden = false;
-                        header.css({ transform: 'translateY(0)', opacity: '1', pointerEvents: 'auto' });
-                    }
-                }
-                lastScrollTop = st;
+                    lastScrollTop = st;
+                });
             });
 
             if (!units.length) {
@@ -1374,15 +1416,29 @@ function MyTopComponent() {
         }
     }
 
+    // Шаг 6: синхронизация только если favorite изменился
+    var _lastFavRaw = null;
+    function syncIfChanged(silent) {
+        try {
+            var favRaw = rawGet('favorite', '');
+            if (_lastFavRaw === favRaw) return;
+            _lastFavRaw = favRaw;
+            syncWithFavorites(silent);
+        } catch (e) {}
+    }
+
     this.create = function () {
         deleteMode = false; headerHidden = false; lastScrollTop = 0;
-        syncWithFavorites(true);
+        syncIfChanged(true);
         buildContent();
         return html;
     };
     this.start = function () {};
     this.render = function () { return html; };
-    this.destroy = function () { html.remove(); };
+    this.destroy = function () {
+        if (scrollRaf) { caf(scrollRaf); scrollRaf = null; }
+        html.remove();
+    };
 }
 
 function registerComponent() {

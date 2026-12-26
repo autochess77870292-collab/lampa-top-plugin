@@ -1,3 +1,46 @@
+// === авто-версия плагина ===
+var PLUGIN_BUILD = 'unknown';
+try {
+    if (document.currentScript && document.currentScript.src) {
+        window.__MYTOP_URL = document.currentScript.src;
+    }
+} catch (e) {}
+
+function initBuildInfo() {
+    try {
+        var src = window.__MYTOP_URL;
+        if (!src) {
+            // fallback: ищем скрипт плагина среди подключённых
+            var scripts = document.getElementsByTagName('script');
+            for (var i = scripts.length - 1; i >= 0; i--) {
+                var s = scripts[i].src || '';
+                if (s.indexOf('lampa-top-plugin') !== -1) { src = s; break; }
+            }
+            window.__MYTOP_URL = src;
+        }
+        PLUGIN_BUILD = 'local ' + new Date().toISOString();
+
+        if (!src) {
+            console.log('%c[MyTop] build: ' + PLUGIN_BUILD + ' (url not found)',
+                'background:#d9383a;color:#fff;padding:2px 6px;border-radius:4px');
+            return;
+        }
+
+        console.log('[MyTop] script URL:', src);
+
+        fetch(src, { method: 'HEAD', cache: 'no-store' }).then(function (r) {
+            var lm = r.headers.get('last-modified') || r.headers.get('date');
+            if (lm) PLUGIN_BUILD = lm;
+            console.log(
+                '%c[MyTop] build: ' + PLUGIN_BUILD,
+                'background:#d9383a;color:#fff;padding:2px 6px;border-radius:4px;font-weight:bold'
+            );
+        }).catch(function () {
+            console.log('%c[MyTop] build: ' + PLUGIN_BUILD + ' (HEAD failed)',
+                'background:#d9383a;color:#fff;padding:2px 6px;border-radius:4px');
+        });
+    } catch (e) {}
+}
 var PLUGIN_NAME = 'my_top_v31';
 var STORAGE_KEY = 'my_movie_top_v14';
 var LLM_KEY = 'my_top_llm_settings';

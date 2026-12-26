@@ -1215,7 +1215,7 @@ function caf(id) {
     return (window.cancelAnimationFrame || clearTimeout)(id);
 }
 
-// ===== Бейджи «В топе» на постерах =====
+// ===== Бейджи «В топе» через CSS-класс =====
 function isInTop(id) {
     try {
         var top = getTop();
@@ -1227,106 +1227,114 @@ function injectBadgeCss() {
     if (document.getElementById('mytop-badge-css')) return;
     var style = document.createElement('style');
     style.id = 'mytop-badge-css';
-    style.textContent = `
-        .my-top-badge {
-            position: absolute;
-            top: 4px;
-            right: 4px;
-            z-index: 20;
-            width: 22px;
-            height: 22px;
-            border-radius: 50%;
-            background: rgba(0,0,0,0.72);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            pointer-events: none;
-            box-shadow: 0 2px 6px rgba(0,0,0,0.5);
-        }
-        .my-top-badge svg {
-            width: 14px;
-            height: 14px;
-            display: block;
-        }
-        .my-top-badge path {
-            fill: #ffdd55;
-        }
-    `;
+    style.textContent = [
+        '.my-top-star::after {',
+        '  content: "\\2605";',
+        '  position: absolute;',
+        '  top: 4px;',
+        '  right: 4px;',
+        '  width: 22px;',
+        '  height: 22px;',
+        '  display: flex;',
+        '  align-items: center;',
+        '  justify-content: center;',
+        '  background: rgba(0,0,0,0.72);',
+        '  color: #ffdd55;',
+        '  font-size: 14px;',
+        '  line-height: 1;',
+        '  border-radius: 50%;',
+        '  z-index: 20;',
+        '  pointer-events: none;',
+        '  box-shadow: 0 2px 6px rgba(0,0,0,0.5);',
+        '}',
+        '.my-top-star--small::after {',
+        '  width: 16px;',
+        '  height: 16px;',
+        '  font-size: 11px;',
+        '  top: 2px;',
+        '  right: 2px;',
+        '}'
+    ].join('\n');
     document.head.appendChild(style);
 }
 
-function addStarBadge(container, id) {
+function markStar($el) {
     try {
-        if (!container || !id || !isInTop(id)) return;
-        if (container.querySelector('.my-top-badge')) return;
-
-        var badge = document.createElement('div');
-        badge.className = 'my-top-badge';
-        badge.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>';
-
-        // контейнер должен быть позиционирован
-        var cs = window.getComputedStyle(container);
-        if (cs.position === 'static') {
-            container.style.position = 'relative';
-        }
-        container.appendChild(badge);
+        if (!$el || !$el.length) return;
+        if (!$el[0].classList.contains('my-top-star')) $el.addClass('my-top-star');
     } catch (e) {}
 }
 
 function enhanceCard(cardInstance) {
     try {
-        var el = cardInstance && (cardInstance.html || cardInstance.el || cardInstance.render());
-        if (!el) return;
-        var $el = el.jquery ? el : $(el);
+        if (!cardInstance) return;
         var id = cardInstance.id;
         if (!id) return;
+        if (!isInTop(id)) return;
 
-        // .card__view — обёртка постера, .card__img — сам постер
-        var view = $el.find('.card__view').get(0) || $el.find('.card__img').parent().get(0) || $el.get(0);
-        addStarBadge(view, id);
-    } catch (e) {}
+        var el = cardInstance.html || cardInstance.el;
+        if (!el) return;
+        var $el = el.jquery ? el : $(el);
+        if (!$el.length) return;
+
+        var $view = $el.find('.card__view');
+        if ($view.length) {
+            markStar($view.first());
+        } else {
+            markStar($el.find('.card__img').parent());
+        }
+    } catch (e) {
+        try { console.error('[MyTop] enhanceCard:', e); } catch (e2) {}
+    }
 }
 
 function enhanceFullPoster(movie) {
     try {
         if (!movie || !movie.id) return;
-        var id = movie.id;
-
-        // на странице фильма постер может быть в .full-start__poster или .card__img
-        var candidates = $('.full-start__poster .card__img, .full-start__poster, .card__img');
-        candidates.each(function () {
-            var el = this;
-            var $el = $(el);
-            // для .card__img берём родителя, чтобы не ломать позиционирование img
-            var container = el.classList.contains('card__img') ? $el.parent().get(0) : el;
-            addStarBadge(container, id);
-        });
-    } catch (e) {}
+        if (!isInTop(movie.id)) return;
+        var poster = document.querySelector('.full-start__poster');
+        if (poster) {
+            $(poster).addClass('my-top-star');
+        } else {
+            $('.full-start .card__img').each(function () {
+                var p = $(this).parent().get(0);
+                if (p) $(p).addClass('my-top-star');
+            });
+        }
+    } catch (e) {
+        try { console.error('[MyTop] enhanceFullPoster:', e); } catch (e2) {}
+    }
 }
 
 function initCardBadges() {
     if (window.__myTopBadgesInited) return;
     window.__myTopBadgesInited = true;
 
-    injectBadgeCss();
+    try { injectBadgeCss(); }
+    catch (e) { try { console.error('[MyTop] injectBadgeCss:', e); } catch (e2) {} }
 
-    // 1. Карточки в списках (Card component)
-    if (window.Lampa && Lampa.Listener && typeof Lampa.Listener.follow === 'function') {
+    if (!window.Lampa || !Lampa.Listener || typeof Lampa.Listener.follow !== 'function') return;
+
+    try {
         Lampa.Listener.follow('card', function (e) {
-            if (e.type !== 'build') return;
-            enhanceCard(e.object);
+            try {
+                if (!e || e.type !== 'build') return;
+                enhanceCard(e.object);
+            } catch (err) { try { console.error('[MyTop] card listener:', err); } catch (e2) {} }
         });
+    } catch (e) { try { console.error('[MyTop] follow card:', e); } catch (e2) {} }
 
-        // 2. Детальная страница фильма (Full)
+    try {
         Lampa.Listener.follow('full', function (e) {
-            if (e.type !== 'complite') return;
-            if (e.data && e.data.movie) enhanceFullPoster(e.data.movie);
+            try {
+                if (!e || e.type !== 'complite') return;
+                if (e.data && e.data.movie) enhanceFullPoster(e.data.movie);
+            } catch (err) { try { console.error('[MyTop] full listener:', err); } catch (e2) {} }
         });
-    }
+    } catch (e) { try { console.error('[MyTop] follow full:', e); } catch (e2) {} }
 }
 
-// ===== /Бейджи =====
-
+// ===== MyTopComponent =====
 function MyTopComponent() {
     var html = domEl('div', 'my-top-page', { height: '100%', overflowY: 'auto', WebkitOverflowScrolling: 'touch' });
     var deleteMode = false;
@@ -1489,12 +1497,9 @@ function MyTopComponent() {
                     });
                     posterWrap.append(img);
                 }
-                // бейдж «в топе» на превью в списке
+                // звёздочка на превью в списке «Мой топ»
                 if (isInTop(firstId)) {
-                    var b = document.createElement('div');
-                    b.className = 'my-top-badge';
-                    b.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>';
-                    posterWrap.appendChild(b);
+                    posterWrap.addClass('my-top-star my-top-star--small');
                 }
                 onceClick(posterWrap, function () {
                     if (deleteMode) { deleteCurrentUnit(); return; }
@@ -1649,5 +1654,6 @@ function addButtonToFull(e) {
     var movie = e.data && e.data.movie ? e.data.movie : null;
     if (!movie) return;
     setTimeout(function () {
-        if ($('.my-top-btn-card').length >
+        if ($('.my-top-btn-card').length > 0) return;
+        var btn = domEl('div', 'full-start__button selector view--c
 })();

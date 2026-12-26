@@ -1,19 +1,8 @@
-(function () {
-    var ver = 'V11';
-    function showVer() {
-        setTimeout(function () { notify(ver); }, 600);
-    }
-    if (window.appready) showVer();
-    else if (window.Lampa && Lampa.Listener) {
-        Lampa.Listener.follow('app', function (e) { if (e.type === 'ready') showVer(); });
-    }
-})();
-
 function fetchTMDB(id, onSuccess, onFail) {
     try {
         var tmdb = (window.Lampa && Lampa.Api && Lampa.Api.sources && Lampa.Api.sources.tmdb) || null;
         if (!tmdb || !tmdb.full) { onFail('нет tmdb.full'); return; }
-        var attempts = [ { id: id, method: 'movie', card: {} }, { id: id, method: 'tv', card: {} } ];
+        var attempts = [{ id: id, method: 'movie', card: {} }, { id: id, method: 'tv', card: {} }];
         var idx = 0;
         function tryNext() {
             if (idx >= attempts.length) { onFail('не найдено'); return; }

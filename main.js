@@ -216,8 +216,27 @@ function fallbackCopy(text, onOk, onFail) {
     } catch (e) { onFail(); }
 }
     // ===== src/02-data.js =====
-function getTop() { var raw = rawGet(STORAGE_KEY, ''); if (!raw) return {}; var p = parseJSON(raw, {}); return (p && typeof p === 'object') ? p : {}; }
-function saveTop(t) { return rawSet(STORAGE_KEY, JSON.stringify(t)); }
+var _topCache = null;
+var _topCacheLoaded = false;
+var _topVersion = 0;
+
+function getTop() {
+    if (_topCacheLoaded && _topCache) return _topCache;
+    var raw = rawGet(STORAGE_KEY, '');
+    var p = raw ? parseJSON(raw, {}) : {};
+    if (!p || typeof p !== 'object') p = {};
+    _topCache = p;
+    _topCacheLoaded = true;
+    return _topCache;
+}
+
+function saveTop(t) {
+    if (!t || typeof t !== 'object') t = {};
+    _topCache = t;
+    _topCacheLoaded = true;
+    _topVersion++;
+    return rawSet(STORAGE_KEY, JSON.stringify(t));
+}
 
 function extractCardInfo(card) {
     if (!card) return null;
@@ -238,6 +257,7 @@ function extractCardInfo(card) {
         addedAt: Date.now()
     };
 }
+
 function addToTop(card) {
     var info = extractCardInfo(card);
     if (!info || !info.id) { notify('Не удалось определить'); return; }
@@ -353,6 +373,7 @@ function syncWithFavorites(silent) {
         return { added: added, removed: removed };
     } catch (e) { console.error('[MyTop] sync err:', e); return { added: 0, removed: 0 }; }
 }
+
 function importFavorites(silent) { return syncWithFavorites(silent); }
     // ===== src/03-tmdb.js =====
 (function () {

@@ -1217,9 +1217,6 @@ function MyTopComponent() {
                 counterBox.append(document.createTextNode(' • '));
                 counterBox.append(domEl('span', '', { color: '#ff5c5e' }).text('Режим удаления'));
             }
-            counterBox.append(document.createTextNode(' • '));
-            counterBox.append(domEl('span', '', { color: '#666', fontSize: '10px' })
-                .text('build: ' + PLUGIN_BUILD));
             header.append(counterBox);
             html.append(header);
 

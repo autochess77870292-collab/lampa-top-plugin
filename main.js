@@ -1592,7 +1592,7 @@ function injectBadgeCss() {
         '.my-top-star::after {',
         '  content: "\\2605";',
         '  position: absolute;',
-        '  top: 4px;',
+        '  bottom: 4px;',
         '  right: 4px;',
         '  width: 22px;',
         '  height: 22px;',
@@ -1612,7 +1612,7 @@ function injectBadgeCss() {
         '  width: 16px;',
         '  height: 16px;',
         '  font-size: 11px;',
-        '  top: 2px;',
+        '  bottom: 2px;',
         '  right: 2px;',
         '}'
     ].join('\n');

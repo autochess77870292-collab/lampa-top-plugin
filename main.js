@@ -29,7 +29,7 @@ function showBuildPlaque(text) {
         el.textContent = text;
         el.style.cssText = [
             'position:fixed',
-            'bottom:16px',
+            'bottom:80px',
             'left:50%',
             'transform:translateX(-50%)',
             'background:#2ecc71',
@@ -154,29 +154,41 @@ function onceClick($el, handler) {
     $el.off('click hover:enter').on('click hover:enter', function (e) {
         if (busy) return;
         busy = true;
-        try { handler(e); } finally { setTimeout(function () { busy = false; }, 400); }
+        try { handler(e); } finally { setTimeout(function () { busy = false; }, 200); }
     });
     return $el;
 }
 
+// Шаг 2: кэш posterUrl
+var _posterCache = {};
 function posterUrl(path, size) {
     if (!path) return '';
     size = size || 'w300';
+    var key = size + '|' + path;
+    if (_posterCache[key] !== undefined) return _posterCache[key];
+
+    var result = '';
     var clean = String(path).replace(/^\/+/, '');
     try {
         if (window.Lampa && Lampa.Api && Lampa.Api.sources && Lampa.Api.sources.tmdb
             && typeof Lampa.Api.sources.tmdb.img === 'function') {
             var u = Lampa.Api.sources.tmdb.img(path, size);
-            if (u && typeof u === 'string') return u;
+            if (u && typeof u === 'string') result = u;
         }
     } catch (e) {}
-    try {
-        if (window.Lampa && Lampa.Api && typeof Lampa.Api.img === 'function') {
-            var u2 = Lampa.Api.img(path, size);
-            if (u2 && typeof u2 === 'string') return u2;
-        }
-    } catch (e) {}
-    return 'https://image.tmdb.org/t/p/' + size + '/' + clean;
+    if (!result) {
+        try {
+            if (window.Lampa && Lampa.Api && typeof Lampa.Api.img === 'function') {
+                var u2 = Lampa.Api.img(path, size);
+                if (u2 && typeof u2 === 'string') result = u2;
+            }
+        } catch (e) {}
+    }
+    if (!result) {
+        result = 'https://image.tmdb.org/t/p/' + size + '/' + clean;
+    }
+    _posterCache[key] = result;
+    return result;
 }
 
 function isSeries(c) {

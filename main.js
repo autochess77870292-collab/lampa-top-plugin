@@ -603,7 +603,12 @@ function enrichTop(onDone) {
 }
 
     // ===== src/04-units.js =====
+var _unitsCache = null;
+var _unitsCacheVersion = -1;
+
 function getUnits() {
+    if (_unitsCacheVersion === _topVersion && _unitsCache) return _unitsCache;
+
     var top = getTop();
     var colMap = {}, order = [];
     Object.keys(top).forEach(function (id) {
@@ -636,10 +641,14 @@ function getUnits() {
             units.push({ ids: ids, isCollection: true, collectionId: o.cid, title: first.collectionName || first.title, year: first.year, poster: first.poster, place: p, addedAt: minAdded, count: ids.length, note: notes.join(' • ') });
         }
     });
+
+    _unitsCache = units;
+    _unitsCacheVersion = _topVersion;
     return units;
 }
+
 function getSortedUnits() {
-    var units = getUnits();
+    var units = getUnits().slice();
     units.sort(function (a, b) {
         if (a.place && b.place) return a.place - b.place;
         if (a.place) return -1;
@@ -680,35 +689,6 @@ function startSort(onDone) {
         }
         nextMovie();
     } catch (e) {}
-}
-function showCompareDialog(a, b, onPick, onCancel) {
-    try {
-        var modal;
-        var canceled = false;
-        function unitTitle(u) { return u.isCollection ? u.title + ' (' + u.count + ')' : u.title; }
-        function row(unit, pick) {
-            var src = posterUrl(unit.poster, 'w300');
-            var wrap = $('<div class="full-start__button selector">').css({ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '14px', cursor: 'pointer' });
-            if (src) {
-                var img = $('<img>').attr('src', src).css({ width: '120px', height: '180px', objectFit: 'cover', borderRadius: '6px', marginBottom: '10px', background: '#222' });
-                img.on('error', function () { var d = 'https://image.tmdb.org/t/p/w300/' + String(unit.poster).replace(/^\/+/, ''); if (img.attr('src') !== d) img.attr('src', d); else img.hide(); });
-                wrap.append(img);
-            }
-            wrap.append($('<div>').css({ color: '#fff', fontSize: '14px', textAlign: 'center' }).text(unitTitle(unit)));
-            wrap.append($('<div>').css({ color: '#8a8a95', fontSize: '12px', marginTop: '4px' }).text(unit.year || '—'));
-            onceClick(wrap, function () { if (canceled) return; modal.remove(); onPick(pick); });
-            return wrap;
-        }
-        modal = $('<div>').css({ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.92)', zIndex: 100000, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '20px' });
-        modal.append($('<div>').css({ color: '#8a8a95', fontSize: '14px', marginBottom: '20px' }).text('Что лучше?'));
-        var rowWrap = $('<div>').css({ display: 'flex', gap: '16px', width: '100%', maxWidth: '600px' });
-        rowWrap.append(row(a, 'movie')).append(row(b, 'placed'));
-        modal.append(rowWrap);
-        var cancel = $('<div class="full-start__button selector" style="margin-top:24px;"><span>Отмена</span></div>');
-        onceClick(cancel, function () { if (canceled) return; canceled = true; modal.remove(); onCancel(); });
-        modal.append(cancel);
-        $('body').append(modal);
-    } catch (e) { onCancel(); }
 }
     // ===== src/05-text.js =====
 function buildTopText(withNotes) {

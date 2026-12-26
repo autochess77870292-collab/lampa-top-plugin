@@ -6,11 +6,56 @@ try {
     }
 } catch (e) {}
 
+function showBuildPlaque(text) {
+    try {
+        var id = 'mytop-build-plaque';
+        var existing = document.getElementById(id);
+        if (existing) {
+            existing.textContent = text;
+            clearTimeout(existing.__myTopHideTimer);
+            existing.style.opacity = '1';
+            existing.__myTopHideTimer = setTimeout(function () {
+                existing.style.opacity = '0';
+            }, 6000);
+            return;
+        }
+        var el = document.createElement('div');
+        el.id = id;
+        el.textContent = text;
+        el.style.cssText = [
+            'position:fixed',
+            'bottom:16px',
+            'left:50%',
+            'transform:translateX(-50%)',
+            'background:#2ecc71',
+            'color:#fff',
+            'padding:8px 16px',
+            'border-radius:8px',
+            'font-size:13px',
+            'font-weight:600',
+            'z-index:999999',
+            'box-shadow:0 4px 12px rgba(0,0,0,0.4)',
+            'pointer-events:none',
+            'transition:opacity 0.5s ease',
+            'opacity:1',
+            'max-width:90vw',
+            'text-align:center',
+            'font-family:inherit'
+        ].join(';');
+        document.body.appendChild(el);
+        el.__myTopHideTimer = setTimeout(function () {
+            el.style.opacity = '0';
+        }, 6000);
+        setTimeout(function () {
+            if (el.parentNode) el.parentNode.removeChild(el);
+        }, 6500);
+    } catch (e) {}
+}
+
 function initBuildInfo() {
     try {
         var src = window.__MYTOP_URL;
         if (!src) {
-            // fallback: ищем скрипт плагина среди подключённых
             var scripts = document.getElementsByTagName('script');
             for (var i = scripts.length - 1; i >= 0; i--) {
                 var s = scripts[i].src || '';
@@ -19,6 +64,7 @@ function initBuildInfo() {
             window.__MYTOP_URL = src;
         }
         PLUGIN_BUILD = 'local ' + new Date().toISOString();
+        showBuildPlaque('MyTop build: ' + PLUGIN_BUILD);
 
         if (!src) {
             console.log('%c[MyTop] build: ' + PLUGIN_BUILD + ' (url not found)',
@@ -35,12 +81,15 @@ function initBuildInfo() {
                 '%c[MyTop] build: ' + PLUGIN_BUILD,
                 'background:#d9383a;color:#fff;padding:2px 6px;border-radius:4px;font-weight:bold'
             );
+            showBuildPlaque('MyTop build: ' + PLUGIN_BUILD);
         }).catch(function () {
             console.log('%c[MyTop] build: ' + PLUGIN_BUILD + ' (HEAD failed)',
                 'background:#d9383a;color:#fff;padding:2px 6px;border-radius:4px');
         });
     } catch (e) {}
 }
+// === /авто-версия ===
+
 var PLUGIN_NAME = 'my_top_v31';
 var STORAGE_KEY = 'my_movie_top_v14';
 var LLM_KEY = 'my_top_llm_settings';
@@ -49,8 +98,6 @@ function notify(msg) {
     try { if (window.Lampa && Lampa.Noty && Lampa.Noty.show) Lampa.Noty.show(msg); } catch (e) {}
 }
 
-// Обёртка над Lampa.Storage с fallback на localStorage.
-// Возвращает строку (как исходный rawGet), чтобы не ломать parseJSON и т.п.
 function rawGet(k, d) {
     try {
         if (window.Lampa && Lampa.Storage && typeof Lampa.Storage.get === 'function') {

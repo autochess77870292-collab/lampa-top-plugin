@@ -1170,6 +1170,9 @@ function MyTopComponent() {
                 counterBox.append(document.createTextNode(' • '));
                 counterBox.append(domEl('span', '', { color: '#ff5c5e' }).text('Режим удаления'));
             }
+            counterBox.append(document.createTextNode(' • '));
+            counterBox.append(domEl('span', '', { color: '#666', fontSize: '10px' })
+                .text('build: ' + PLUGIN_BUILD));
             header.append(counterBox);
             html.append(header);
 
@@ -1336,7 +1339,6 @@ function openTopPage() {
     catch (e) { notify('Ошибка открытия: ' + e.message); }
 }
 
-// ВОЗВРАЩЕНО из дампа
 function openMovieCard(item) {
     try {
         if (!window.Lampa || !Lampa.Activity || !Lampa.Activity.push) return;
@@ -1348,7 +1350,6 @@ function openMovieCard(item) {
     } catch (e) { notify('Не удалось открыть'); }
 }
 
-// Регистрация в контекстном меню карточки (Lampa.Manifest.plugins)
 function registerManifest() {
     try {
         if (!window.Lampa || !Lampa.Manifest) return;
@@ -1417,6 +1418,7 @@ function startPlugin() {
     if (window[PLUGIN_NAME]) return;
     window[PLUGIN_NAME] = true;
     try {
+        initBuildInfo();
         registerManifest();
         registerComponent();
         Lampa.Listener.follow('full', addButtonToFull);

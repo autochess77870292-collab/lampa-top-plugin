@@ -220,6 +220,10 @@ var _topCache = null;
 var _topCacheLoaded = false;
 var _topVersion = 0;
 
+// Категория избранного, в которую плагин пишет при добавлении в топ.
+// 'like' (нравится) — не требует подписки, в отличие от 'viewed' (просмотрено).
+var FAV_CATEGORY = 'like';
+
 function getTop() {
     if (_topCacheLoaded && _topCache) return _topCache;
     var raw = rawGet(STORAGE_KEY, '');
@@ -268,7 +272,7 @@ function addToTop(card) {
 
     try {
         if (window.Lampa && Lampa.Favorite && typeof Lampa.Favorite.add === 'function') {
-            Lampa.Favorite.add('viewed', card);
+            Lampa.Favorite.add(FAV_CATEGORY, card);
         }
     } catch (e) {}
 
@@ -298,20 +302,28 @@ function removeFromTopAndViewed(ids) {
         if (window.Lampa && Lampa.Favorite) {
             ids.forEach(function (id) {
                 var numId = parseInt(id, 10) || id;
-                if (typeof Lampa.Favorite.remove === 'function') {
-                    Lampa.Favorite.remove('viewed', { id: numId });
-                } else if (typeof Lampa.Favorite.toggle === 'function') {
-                    Lampa.Favorite.toggle('viewed', { id: numId });
-                }
+                // чистим из обеих категорий — и новую, и старую (на случай остатков)
+                ['like', 'viewed'].forEach(function (cat) {
+                    try {
+                        if (typeof Lampa.Favorite.remove === 'function') {
+                            Lampa.Favorite.remove(cat, { id: numId });
+                        } else if (typeof Lampa.Favorite.toggle === 'function') {
+                            Lampa.Favorite.toggle(cat, { id: numId });
+                        }
+                    } catch (e) {}
+                });
             });
         }
         var fav = parseJSON(rawGet('favorite', ''), null);
-        if (fav && fav.viewed) {
-            if (Array.isArray(fav.viewed)) {
-                fav.viewed = fav.viewed.filter(function (v) { return idStrs.indexOf(String(v)) === -1; });
-            } else if (typeof fav.viewed === 'object') {
-                idStrs.forEach(function (sid) { delete fav.viewed[sid]; });
-            }
+        if (fav) {
+            ['like', 'viewed'].forEach(function (cat) {
+                if (!fav[cat]) return;
+                if (Array.isArray(fav[cat])) {
+                    fav[cat] = fav[cat].filter(function (v) { return idStrs.indexOf(String(v)) === -1; });
+                } else if (typeof fav[cat] === 'object') {
+                    idStrs.forEach(function (sid) { delete fav[cat][sid]; });
+                }
+            });
             if (Array.isArray(fav.card)) {
                 fav.card = fav.card.filter(function (c) { return !c || idStrs.indexOf(String(c.id)) === -1; });
             }
@@ -324,10 +336,23 @@ function syncWithFavorites(silent) {
     try {
         var fav = parseJSON(rawGet('favorite', ''), null);
         if (!fav) { if (!silent) notify('favorite не найден'); return { added: 0, removed: 0 }; }
-        var viewedIds = fav.viewed;
-        if (!viewedIds) { if (!silent) notify('Нет viewed'); return { added: 0, removed: 0 }; }
 
-        var ids = Array.isArray(viewedIds) ? viewedIds : Object.keys(viewedIds);
+        // Объединяем 'like' и 'viewed' — так старые данные не теряются,
+        // а новые попадают в 'like' (без подписки).
+        var ids = [];
+        var seen = {};
+        ['like', 'viewed'].forEach(function (cat) {
+            var catData = fav[cat];
+            if (!catData) return;
+            var arr = Array.isArray(catData) ? catData : Object.keys(catData);
+            arr.forEach(function (id) {
+                var sid = String(id);
+                if (!seen[sid]) { seen[sid] = true; ids.push(id); }
+            });
+        });
+
+        if (!ids.length) { if (!silent) notify('Нет избранного'); return { added: 0, removed: 0 }; }
+
         var viewedSet = {};
         ids.forEach(function (id) { viewedSet[String(id)] = true; });
 

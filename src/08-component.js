@@ -32,11 +32,19 @@ function makeIcon(type, size) {
     return box;
 }
 
+function raf(fn) {
+    return (window.requestAnimationFrame || function (cb) { return setTimeout(cb, 16); })(fn);
+}
+function caf(id) {
+    return (window.cancelAnimationFrame || clearTimeout)(id);
+}
+
 function MyTopComponent() {
     var html = domEl('div', 'my-top-page', { height: '100%', overflowY: 'auto', WebkitOverflowScrolling: 'touch' });
     var deleteMode = false;
     var lastScrollTop = 0;
     var headerHidden = false;
+    var scrollRaf = null;
 
     function getNativeBg() {
         try {
@@ -58,6 +66,8 @@ function MyTopComponent() {
 
     function buildContent() {
         try {
+            if (scrollRaf) { caf(scrollRaf); scrollRaf = null; }
+
             var savedScroll = html.scrollTop();
             html.empty();
             var top = getTop();
@@ -118,24 +128,28 @@ function MyTopComponent() {
             html.append(header);
 
             html.off('scroll.curtain').on('scroll.curtain', function () {
-                var st = html.scrollTop();
-                if (st <= 15) {
-                    if (headerHidden) {
-                        headerHidden = false;
-                        header.css({ transform: 'translateY(0)', opacity: '1', pointerEvents: 'auto' });
+                if (scrollRaf) return;
+                scrollRaf = raf(function () {
+                    scrollRaf = null;
+                    var st = html.scrollTop();
+                    if (st <= 15) {
+                        if (headerHidden) {
+                            headerHidden = false;
+                            header.css({ transform: 'translateY(0)', opacity: '1', pointerEvents: 'auto' });
+                        }
+                    } else if (st > lastScrollTop + 8) {
+                        if (!headerHidden) {
+                            headerHidden = true;
+                            header.css({ transform: 'translateY(-100%)', opacity: '0', pointerEvents: 'none' });
+                        }
+                    } else if (st < lastScrollTop - 2) {
+                        if (headerHidden) {
+                            headerHidden = false;
+                            header.css({ transform: 'translateY(0)', opacity: '1', pointerEvents: 'auto' });
+                        }
                     }
-                } else if (st > lastScrollTop + 8) {
-                    if (!headerHidden) {
-                        headerHidden = true;
-                        header.css({ transform: 'translateY(-100%)', opacity: '0', pointerEvents: 'none' });
-                    }
-                } else if (st < lastScrollTop - 2) {
-                    if (headerHidden) {
-                        headerHidden = false;
-                        header.css({ transform: 'translateY(0)', opacity: '1', pointerEvents: 'auto' });
-                    }
-                }
-                lastScrollTop = st;
+                    lastScrollTop = st;
+                });
             });
 
             if (!units.length) {
@@ -259,15 +273,29 @@ function MyTopComponent() {
         }
     }
 
+    // Шаг 6: синхронизация только если favorite изменился
+    var _lastFavRaw = null;
+    function syncIfChanged(silent) {
+        try {
+            var favRaw = rawGet('favorite', '');
+            if (_lastFavRaw === favRaw) return;
+            _lastFavRaw = favRaw;
+            syncWithFavorites(silent);
+        } catch (e) {}
+    }
+
     this.create = function () {
         deleteMode = false; headerHidden = false; lastScrollTop = 0;
-        syncWithFavorites(true);
+        syncIfChanged(true);
         buildContent();
         return html;
     };
     this.start = function () {};
     this.render = function () { return html; };
-    this.destroy = function () { html.remove(); };
+    this.destroy = function () {
+        if (scrollRaf) { caf(scrollRaf); scrollRaf = null; }
+        html.remove();
+    };
 }
 
 function registerComponent() {

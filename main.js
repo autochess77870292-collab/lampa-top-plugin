@@ -1293,6 +1293,18 @@ function openTopPage() {
     catch (e) { notify('Ошибка открытия: ' + e.message); }
 }
 
+// ВОЗВРАЩЕНО из дампа
+function openMovieCard(item) {
+    try {
+        if (!window.Lampa || !Lampa.Activity || !Lampa.Activity.push) return;
+        Lampa.Activity.push({
+            url: '', component: 'full', id: item.id,
+            method: item.isSeries ? 'tv' : 'movie', card: {},
+            source: (Lampa.Api && Lampa.Api.sources && Lampa.Api.sources.tmdb) || null
+        });
+    } catch (e) { notify('Не удалось открыть'); }
+}
+
 // Регистрация в контекстном меню карточки (Lampa.Manifest.plugins)
 function registerManifest() {
     try {
@@ -1362,7 +1374,7 @@ function startPlugin() {
     if (window[PLUGIN_NAME]) return;
     window[PLUGIN_NAME] = true;
     try {
-        registerManifest();          // ← новое: регистрация в контекстном меню
+        registerManifest();
         registerComponent();
         Lampa.Listener.follow('full', addButtonToFull);
         addMenuItem();

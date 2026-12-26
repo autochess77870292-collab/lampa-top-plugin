@@ -401,22 +401,11 @@ function syncWithFavorites(silent) {
 
 function importFavorites(silent) { return syncWithFavorites(silent); }
     // ===== src/03-tmdb.js =====
-(function () {
-    var ver = 'V11';
-    function showVer() {
-        setTimeout(function () { notify(ver); }, 600);
-    }
-    if (window.appready) showVer();
-    else if (window.Lampa && Lampa.Listener) {
-        Lampa.Listener.follow('app', function (e) { if (e.type === 'ready') showVer(); });
-    }
-})();
-
 function fetchTMDB(id, onSuccess, onFail) {
     try {
         var tmdb = (window.Lampa && Lampa.Api && Lampa.Api.sources && Lampa.Api.sources.tmdb) || null;
         if (!tmdb || !tmdb.full) { onFail('нет tmdb.full'); return; }
-        var attempts = [ { id: id, method: 'movie', card: {} }, { id: id, method: 'tv', card: {} } ];
+        var attempts = [{ id: id, method: 'movie', card: {} }, { id: id, method: 'tv', card: {} }];
         var idx = 0;
         function tryNext() {
             if (idx >= attempts.length) { onFail('не найдено'); return; }
@@ -626,7 +615,6 @@ function enrichTop(onDone) {
     }
     next();
 }
-
     // ===== src/04-units.js =====
 var _unitsCache = null;
 var _unitsCacheVersion = -1;
@@ -858,7 +846,7 @@ function importFromList(text, onDone) {
 
             try {
                 if (window.Lampa && Lampa.Favorite && typeof Lampa.Favorite.add === 'function') {
-                    Lampa.Favorite.add('viewed', card);
+                    Lampa.Favorite.add(FAV_CATEGORY, card);
                 }
             } catch (e) { console.error('[MyTop] Favorite.add err:', e); }
 
@@ -869,31 +857,47 @@ function importFromList(text, onDone) {
 }
 
 function openImportDialog(onDone) {
-    var modal = $('<div>').css({ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.9)', zIndex: 100001, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px' });
-    var box = $('<div>').css({ background: '#1c1c22', borderRadius: '12px', padding: '20px', width: '100%', maxWidth: '620px', maxHeight: '88vh', display: 'flex', flexDirection: 'column' });
-    box.append($('<div>').css({ color: '#fff', fontSize: '18px', marginBottom: '8px' }).text('Вставить список'));
-    box.append($('<div>').css({ color: '#8a8a95', fontSize: '12px', marginBottom: '10px', lineHeight: '1.4' }).text('Формат как у «Копировать». Коллекции: «Название (коллекция)» + вложенные «- Фильм (год)». Заметки: «Заметка: ...». Сериалы: «[сериал]».'));
-    var ta = $('<textarea>').attr('placeholder', 'Мой топ (N):\n\n1. Фильм (2020)\n   Заметка: ...\n2. Коллекция (коллекция)\n   - Фильм 1 (2019)\n   - Фильм 2 (2021)').css({ flex: 1, minHeight: '320px', background: '#0f0f12', color: '#e8e8ec', border: '1px solid #2c2c34', borderRadius: '8px', padding: '10px', fontSize: '13px', fontFamily: 'monospace', outline: 'none', resize: 'vertical', boxSizing: 'border-box' });
-    shieldInput(ta);
-    box.append(ta);
-    var row = $('<div>').css({ display: 'flex', gap: '8px', marginTop: '12px', justifyContent: 'flex-end' });
-    var bCancel = $('<div class="full-start__button selector"><span>Отмена</span></div>');
-    var bOk = $('<div class="full-start__button selector"><span>Импортировать</span></div>');
-    row.append(bCancel).append(bOk);
-    box.append(row);
-    modal.append(box);
-    $('body').append(modal);
-    modal.on('keydown keyup keypress', function (e) { e.stopPropagation(); });
-    onceClick(bCancel, function () { modal.remove(); });
-    onceClick(bOk, function () {
-        var v = ta.val();
-        if (!v || !v.trim()) { notify('Пусто'); return; }
-        modal.remove();
-        importFromList(v, onDone);
-    });
-    setTimeout(function () { try { ta.focus(); } catch (e) {} }, 100);
-}
+    try {
+        var content = $('<div>').css({ padding: '10px' });
+        content.append($('<div>').css({ color: '#8a8a95', fontSize: '12px', marginBottom: '10px', lineHeight: '1.4' }).text('Формат как у «Копировать». Коллекции: «Название (коллекция)» + вложенные «- Фильм (год)». Заметки: «Заметка: ...». Сериалы: «[сериал]».'));
 
+        var ta = $('<textarea>')
+            .attr('placeholder', 'Мой топ (N):\n\n1. Фильм (2020)\n   Заметка: ...\n2. Коллекция (коллекция)\n   - Фильм 1 (2019)\n   - Фильм 2 (2021)')
+            .css({
+                width: '100%', minHeight: '260px',
+                background: '#0f0f12', color: '#e8e8ec',
+                border: '1px solid #2c2c34', borderRadius: '8px',
+                padding: '10px', fontSize: '13px',
+                fontFamily: 'monospace', outline: 'none',
+                resize: 'vertical', boxSizing: 'border-box'
+            });
+        shieldInput(ta);
+        content.append(ta);
+
+        var row = $('<div>').css({ display: 'flex', gap: '8px', marginTop: '12px', justifyContent: 'flex-end' });
+        var bCancel = $('<div class="full-start__button selector"><span>Отмена</span></div>');
+        var bOk = $('<div class="full-start__button selector"><span>Импортировать</span></div>');
+        row.append(bCancel).append(bOk);
+        content.append(row);
+
+        Lampa.Modal.open({
+            title: 'Вставить список',
+            html: content,
+            size: 'large',
+            onBack: function () { Lampa.Modal.close(); }
+        });
+
+        onceClick(bCancel, function () { Lampa.Modal.close(); });
+        onceClick(bOk, function () {
+            var v = ta.val();
+            if (!v || !v.trim()) { notify('Пусто'); return; }
+            Lampa.Modal.close();
+            importFromList(v, onDone);
+        });
+
+        setTimeout(function () { try { ta.focus(); } catch (e) {} }, 200);
+    } catch (e) {}
+}
     // ===== src/07-modals.js =====
 function showCompareDialog(a, b, onPick, onCancel) {
     try {

@@ -891,7 +891,8 @@ function showCompareDialog(a, b, onPick, onCancel) {
             if (src) {
                 var img = $('<img>').attr('src', src).css({
                     width: '100%',
-                    maxWidth: '240px',
+                    maxWidth: '210px',
+                    maxHeight: '50vh',
                     aspectRatio: '2 / 3',
                     objectFit: 'cover',
                     borderRadius: '10px',
@@ -934,25 +935,27 @@ function showCompareDialog(a, b, onPick, onCancel) {
             background: 'rgba(0,0,0,0.96)',
             zIndex: 100000,
             display: 'flex', flexDirection: 'column',
-            alignItems: 'center', justifyContent: 'center',
-            padding: '20px 12px',
-            boxSizing: 'border-box'
+            alignItems: 'center',
+            justifyContent: 'flex-start',
+            padding: '10vh 12px 20px',
+            boxSizing: 'border-box',
+            overflowY: 'auto'
         });
 
         modal.append($('<div>').css({
-            color: '#fff', fontSize: '18px', fontWeight: '600',
-            marginBottom: '20px', textAlign: 'center'
+            color: '#fff', fontSize: '17px', fontWeight: '600',
+            marginBottom: '14px', textAlign: 'center'
         }).text('Что лучше?'));
 
         var rowWrap = $('<div>').css({
             display: 'flex', gap: '12px',
-            width: '100%', maxWidth: '560px',
+            width: '100%', maxWidth: '520px',
             justifyContent: 'center', alignItems: 'flex-start'
         });
         rowWrap.append(row(a, 'movie')).append(row(b, 'placed'));
         modal.append(rowWrap);
 
-        var cancel = $('<div class="full-start__button selector" style="margin-top:24px;"><span>Отмена</span></div>');
+        var cancel = $('<div class="full-start__button selector" style="margin-top:32px;"><span>Отмена</span></div>');
         onceClick(cancel, function () {
             if (canceled) return;
             canceled = true;

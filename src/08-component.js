@@ -7,7 +7,10 @@ function domEl(tag, cls, css) {
 
 function makeIcon(type, size) {
     var s = size || '18px';
-    var box = domEl('span', '', { width: s, height: s, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 });
+    var box = domEl('span', '', {
+        width: s, height: s, display: 'inline-flex',
+        alignItems: 'center', justifyContent: 'center', flexShrink: 0
+    });
     var inner = '';
     if (type === 'star_fill') {
         inner = '<path fill="currentColor" d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>';
@@ -24,7 +27,8 @@ function makeIcon(type, size) {
     } else if (type === 'trash') {
         inner = '<path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M3 6h18M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>';
     }
-    box[0].innerHTML = '<svg viewBox="0 0 24 24" width="' + s + '" height="' + s + '" style="display:block;width:100%;height:100%;">' + inner + '</svg>';
+    box[0].innerHTML = '<svg viewBox="0 0 24 24" width="' + s + '" height="' + s
+        + '" style="display:block;width:100%;height:100%;">' + inner + '</svg>';
     return box;
 }
 
@@ -99,7 +103,11 @@ function MyTopComponent() {
 
             header.append(buttons);
 
-            var counterBox = domEl('div', '', { margin: '0 16px 10px', padding: '8px 12px', background: 'rgba(0,0,0,0.3)', borderRadius: '8px', color: '#8a8a95', fontSize: '12px' });
+            var counterBox = domEl('div', '', {
+                margin: '0 16px 10px', padding: '8px 12px',
+                background: 'rgba(0,0,0,0.3)', borderRadius: '8px',
+                color: '#8a8a95', fontSize: '12px'
+            });
             counterBox.append(document.createTextNode('Элементов: '));
             counterBox.append(domEl('b').text(units.length));
             if (deleteMode) {
@@ -112,11 +120,20 @@ function MyTopComponent() {
             html.off('scroll.curtain').on('scroll.curtain', function () {
                 var st = html.scrollTop();
                 if (st <= 15) {
-                    if (headerHidden) { headerHidden = false; header.css({ transform: 'translateY(0)', opacity: '1', pointerEvents: 'auto' }); }
+                    if (headerHidden) {
+                        headerHidden = false;
+                        header.css({ transform: 'translateY(0)', opacity: '1', pointerEvents: 'auto' });
+                    }
                 } else if (st > lastScrollTop + 8) {
-                    if (!headerHidden) { headerHidden = true; header.css({ transform: 'translateY(-100%)', opacity: '0', pointerEvents: 'none' }); }
+                    if (!headerHidden) {
+                        headerHidden = true;
+                        header.css({ transform: 'translateY(-100%)', opacity: '0', pointerEvents: 'none' });
+                    }
                 } else if (st < lastScrollTop - 2) {
-                    if (headerHidden) { headerHidden = false; header.css({ transform: 'translateY(0)', opacity: '1', pointerEvents: 'auto' }); }
+                    if (headerHidden) {
+                        headerHidden = false;
+                        header.css({ transform: 'translateY(0)', opacity: '1', pointerEvents: 'auto' });
+                    }
                 }
                 lastScrollTop = st;
             });
@@ -125,13 +142,17 @@ function MyTopComponent() {
                 html.append(domEl('div', '', { padding: '40px', textAlign: 'center', color: '#8a8a95' }).text('Список пуст'));
                 return;
             }
+
             var list = domEl('div', '', { padding: '0 16px 120px' });
             units.forEach(function (u) {
                 var firstId = u.ids[0];
                 var firstItem = top[firstId] || {};
                 var placeText = u.place ? '#' + u.place : '—';
                 var src = posterUrl(u.poster, 'w200');
-                var row = domEl('div', '', { display: 'flex', alignItems: 'center', gap: '12px', padding: '10px 0', borderBottom: '1px solid rgba(255,255,255,0.06)' });
+                var row = domEl('div', '', {
+                    display: 'flex', alignItems: 'center', gap: '12px',
+                    padding: '10px 0', borderBottom: '1px solid rgba(255,255,255,0.06)'
+                });
 
                 function deleteCurrentUnit() {
                     removeFromTopAndViewed(u.ids);
@@ -139,41 +160,92 @@ function MyTopComponent() {
                     buildContent();
                 }
 
-                var placeBtn = domEl('div', '', { fontSize: '22px', fontWeight: '700', color: '#ffdd55', minWidth: '44px', textAlign: 'center', cursor: 'pointer', userSelect: 'none' }).text(placeText);
-                onceClick(placeBtn, function () { if (deleteMode) { deleteCurrentUnit(); return; } editPlace(u.ids, buildContent); });
+                var placeBtn = domEl('div', '', {
+                    fontSize: '22px', fontWeight: '700', color: '#ffdd55',
+                    minWidth: '44px', textAlign: 'center', cursor: 'pointer', userSelect: 'none'
+                }).text(placeText);
+                onceClick(placeBtn, function () {
+                    if (deleteMode) { deleteCurrentUnit(); return; }
+                    editPlace(u.ids, buildContent);
+                });
                 row.append(placeBtn);
 
-                var posterWrap = domEl('div', '', { width: '54px', height: '80px', borderRadius: '6px', background: 'rgba(255,255,255,0.05)', flexShrink: 0, cursor: 'pointer', overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center' });
+                var posterWrap = domEl('div', '', {
+                    width: '54px', height: '80px', borderRadius: '6px',
+                    background: 'rgba(255,255,255,0.05)', flexShrink: 0,
+                    cursor: 'pointer', overflow: 'hidden',
+                    display: 'flex', alignItems: 'center', justifyContent: 'center'
+                });
                 if (src) {
-                    var img = domEl('img', '', { width: '100%', height: '100%', objectFit: 'cover', display: 'block' }).attr('src', src);
-                    img.on('error', function () { var d = 'https://tmdb.org' + String(u.poster).replace(/^\/+/, ''); if (img.attr('src') !== d) img.attr('src', d); else img.remove(); });
+                    var img = domEl('img', '', {
+                        width: '100%', height: '100%', objectFit: 'cover', display: 'block'
+                    }).attr('src', src);
+                    img.on('error', function () {
+                        var d = 'https://image.tmdb.org/t/p/w200/' + String(u.poster || '').replace(/^\/+/, '');
+                        if (img.attr('src') !== d) img.attr('src', d); else img.hide();
+                    });
                     posterWrap.append(img);
                 }
-                onceClick(posterWrap, function () { if (deleteMode) { deleteCurrentUnit(); return; } openMovieCard(firstItem); });
+                onceClick(posterWrap, function () {
+                    if (deleteMode) { deleteCurrentUnit(); return; }
+                    openMovieCard(firstItem);
+                });
                 row.append(posterWrap);
 
                 var info = domEl('div', '', { flex: 1, minWidth: 0, cursor: 'pointer' });
-                if (u.isCollection) info.append(domEl('div', '', { color: '#ffdd55', fontSize: '10px', fontWeight: '700', letterSpacing: '0.5px', marginBottom: '2px' }).text('КОЛЛЕКЦИЯ × ' + u.count));
-                var titleDiv = domEl('div', '', { fontSize: '16px', color: '#fff', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }).text(u.title);
-                if (!u.isCollection && firstItem.isSeries) titleDiv.append(' ').append(domEl('span', '', { color: '#ffdd55', fontSize: '11px' }).text('СЕРИАЛ'));
-                info.append(titleDiv);
                 if (u.isCollection) {
-                    var parts = u.ids.map(function (id) { return (top[id] ? top[id].title + ' (' + top[id].year + ')' : id); }).join(' · ');
-                    info.append(domEl('div', '', { fontSize: '12px', color: '#8a8a95', marginTop: '4px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }).text(parts));
+                    info.append(domEl('div', '', {
+                        color: '#ffdd55', fontSize: '10px', fontWeight: '700',
+                        letterSpacing: '0.5px', marginBottom: '2px'
+                    }).text('КОЛЛЕКЦИЯ × ' + u.count));
+                }
+                var titleDiv = domEl('div', '', {
+                    fontSize: '16px', color: '#fff',
+                    overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap'
+                }).text(u.title);
+                if (!u.isCollection && firstItem.isSeries) {
+                    titleDiv.append(' ').append(domEl('span', '', { color: '#ffdd55', fontSize: '11px' }).text('СЕРИАЛ'));
+                }
+                info.append(titleDiv);
+
+                if (u.isCollection) {
+                    var parts = u.ids.map(function (id) {
+                        return (top[id] ? top[id].title + ' (' + top[id].year + ')' : id);
+                    }).join(' · ');
+                    info.append(domEl('div', '', {
+                        fontSize: '12px', color: '#8a8a95', marginTop: '4px',
+                        overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap'
+                    }).text(parts));
                 } else {
                     info.append(domEl('div', '', { fontSize: '13px', color: '#8a8a95', marginTop: '4px' }).text(firstItem.year || '—'));
                 }
-                if (u.note) info.append(domEl('div', '', { fontSize: '12px', color: '#8a8a95', marginTop: '4px', fontStyle: 'italic', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }).text(u.note));
-                onceClick(info, function () { if (deleteMode) { deleteCurrentUnit(); return; } openMovieCard(firstItem); });
+                if (u.note) {
+                    info.append(domEl('div', '', {
+                        fontSize: '12px', color: '#8a8a95', marginTop: '4px',
+                        fontStyle: 'italic', overflow: 'hidden',
+                        textOverflow: 'ellipsis', whiteSpace: 'nowrap'
+                    }).text(u.note));
+                }
+                onceClick(info, function () {
+                    if (deleteMode) { deleteCurrentUnit(); return; }
+                    openMovieCard(firstItem);
+                });
                 row.append(info);
 
                 if (deleteMode) {
-                    var delBtn = domEl('div', 'full-start__button selector', { padding: '8px 14px', background: 'rgba(217,56,58,0.22)', border: '1px solid #ff5c5e', color: '#ff5c5e' }).append(domEl('span', '', { fontSize: '15px', fontWeight: '700' }).text('✕'));
+                    var delBtn = domEl('div', 'full-start__button selector', {
+                        padding: '8px 14px', background: 'rgba(217,56,58,0.22)',
+                        border: '1px solid #ff5c5e', color: '#ff5c5e'
+                    }).append(domEl('span', '', { fontSize: '15px', fontWeight: '700' }).text('✕'));
                     onceClick(delBtn, deleteCurrentUnit);
                     row.append(delBtn);
                 } else {
-                    var noteBtn = domEl('div', 'full-start__button selector', { padding: '8px 12px' }).append(domEl('span', '', { fontSize: '12px' }).text('Заметка'));
-                    onceClick(noteBtn, function () { if (u.isCollection) editCollectionNotes(u.ids, buildContent); else editNote(firstId, buildContent); });
+                    var noteBtn = domEl('div', 'full-start__button selector', { padding: '8px 12px' })
+                        .append(domEl('span', '', { fontSize: '12px' }).text('Заметка'));
+                    onceClick(noteBtn, function () {
+                        if (u.isCollection) editCollectionNotes(u.ids, buildContent);
+                        else editNote(firstId, buildContent);
+                    });
                     row.append(noteBtn);
                 }
 
@@ -187,7 +259,12 @@ function MyTopComponent() {
         }
     }
 
-    this.create = function () { deleteMode = false; headerHidden = false; lastScrollTop = 0; syncWithFavorites(true); buildContent(); return html; };
+    this.create = function () {
+        deleteMode = false; headerHidden = false; lastScrollTop = 0;
+        syncWithFavorites(true);
+        buildContent();
+        return html;
+    };
     this.start = function () {};
     this.render = function () { return html; };
     this.destroy = function () { html.remove(); };
@@ -197,9 +274,41 @@ function registerComponent() {
     if (!window.Lampa || !Lampa.Component || !Lampa.Component.add) return;
     Lampa.Component.add('my_top_page', MyTopComponent);
 }
+
 function openTopPage() {
     try { Lampa.Activity.push({ url: '', title: 'Мой топ', component: 'my_top_page', data: {} }); }
     catch (e) { notify('Ошибка открытия: ' + e.message); }
+}
+
+// Регистрация в контекстном меню карточки (Lampa.Manifest.plugins)
+function registerManifest() {
+    try {
+        if (!window.Lampa || !Lampa.Manifest) return;
+
+        var plugin = {
+            type: 'video',
+            version: '1.0.0',
+            onContextMenu: function (card) {
+                if (!card) return null;
+                return {
+                    title: 'Мой топ',
+                    icon: '<svg viewBox="0 0 24 24" width="22" height="22"><polygon fill="none" stroke="currentColor" stroke-width="2" points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>'
+                };
+            },
+            onContextLauch: function (card) {
+                if (card) addToTop(card);
+                openTopPage();
+            }
+        };
+
+        if (Array.isArray(Lampa.Manifest.plugins)) {
+            Lampa.Manifest.plugins.push(plugin);
+        } else if (Lampa.Manifest.plugins && typeof Lampa.Manifest.plugins === 'object') {
+            Lampa.Manifest.plugins = [Lampa.Manifest.plugins, plugin];
+        } else {
+            Lampa.Manifest.plugins = plugin;
+        }
+    } catch (e) {}
 }
 
 function addButtonToFull(e) {
@@ -208,13 +317,16 @@ function addButtonToFull(e) {
     if (!movie) return;
     setTimeout(function () {
         if ($('.my-top-btn-card').length > 0) return;
-        var btn = domEl('div', 'full-start__button selector view--custom my-top-btn-card', { display: 'flex', alignItems: 'center', justifyContent: 'center' }).append(makeIcon('star_fill', '22px'));
+        var btn = domEl('div', 'full-start__button selector view--custom my-top-btn-card', {
+            display: 'flex', alignItems: 'center', justifyContent: 'center'
+        }).append(makeIcon('star_fill', '22px'));
         onceClick(btn, function () { addToTop(movie); });
         var c = $('.full-start__buttons');
         if (c.length) c.append(btn);
         else $('[class*="full-start"][class*="buttons"]').first().append(btn);
     }, 200);
 }
+
 function addMenuItem() {
     var attempts = 0, maxAttempts = 20;
     var tryAdd = function () {
@@ -232,14 +344,17 @@ function addMenuItem() {
     };
     setTimeout(tryAdd, 1500);
 }
+
 function startPlugin() {
     if (window[PLUGIN_NAME]) return;
     window[PLUGIN_NAME] = true;
     try {
+        registerManifest();          // ← новое: регистрация в контекстном меню
         registerComponent();
         Lampa.Listener.follow('full', addButtonToFull);
         addMenuItem();
     } catch (e) {}
 }
+
 if (window.appready) startPlugin();
 else Lampa.Listener.follow('app', function (e) { if (e.type === 'ready') startPlugin(); });
